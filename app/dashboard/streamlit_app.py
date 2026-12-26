@@ -39,6 +39,8 @@ st.markdown(CSS, unsafe_allow_html=True)
 init_db()
 S = get_settings()
 LLM_ON = bool(S.groq_api_key or S.google_api_key)
+ERP_NAME = "Odoo" if S.erp_backend == "odoo" else "Zoho Books"
+ERP_MODE = S.odoo_mode if S.erp_backend == "odoo" else S.zoho_mode
 
 
 def html(block: str) -> None:
@@ -62,7 +64,7 @@ with st.sidebar:
         return f'<div class="intg"><span>{name}</span><span class="pill {"live" if live else "mock"}">{label}</span></div>'
 
     html('<div class="sect">Integrations</div>'
-         + intg("Zoho Books", S.zoho_mode == "live", S.zoho_mode)
+         + intg(ERP_NAME, ERP_MODE == "live", ERP_MODE)
          + intg("WhatsApp", S.whatsapp_mode == "live", S.whatsapp_mode)
          + intg("Email", S.email_mode == "live", S.email_mode)
          + intg("LLM", LLM_ON, "Groq" if S.groq_api_key else ("Gemini" if S.google_api_key else "rules")))
@@ -125,7 +127,7 @@ with tab_overview:
          + "</div>")
 
     left, right = st.columns([1.35, 1], gap="medium")
-    overdue = call_tool("zoho", "list_overdue_invoices")["invoices"]
+    overdue = call_tool("erp", "list_overdue_invoices")["invoices"]
     with left:
         buckets = {"1–30": 0.0, "31–60": 0.0, "61–90": 0.0, "90+": 0.0}
         for i in overdue:
@@ -226,7 +228,7 @@ with tab_conv:
     with session_scope() as s:
         msgs = s.scalars(select(Message).where(Message.customer_id == cid).order_by(Message.created_at)).all()
         cust = s.get(Customer, cid)
-        acct = call_tool("zoho", "get_customer_account", {"customer_id": cid})
+        acct = call_tool("erp", "get_customer_account", {"customer_id": cid})
     left, right = st.columns([1.7, 1], gap="large")
     with left:
         if not msgs:
@@ -249,9 +251,9 @@ with tab_conv:
              f"<th style='text-align:right'>Late</th></tr>{inv_rows or '<tr><td colspan=3>All paid ✔</td></tr>'}</table></div>")
         if acct["open_invoices"]:
             inv = st.selectbox("Simulate a payment received for", [i["number"] for i in acct["open_invoices"]])
-            if st.button("Record payment (Zoho webhook)", use_container_width=True):
+            if st.button(f"Record payment ({ERP_NAME})", use_container_width=True):
                 bal = next(i["balance"] for i in acct["open_invoices"] if i["number"] == inv)
-                call_tool("zoho", "record_payment", {"invoice_number": inv, "amount": bal})
+                call_tool("erp", "record_payment", {"invoice_number": inv, "amount": bal})
                 st.rerun()
 
 # ------------------------------------------------------------------ simulate

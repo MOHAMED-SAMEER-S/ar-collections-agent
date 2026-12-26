@@ -8,7 +8,8 @@ x-app: &app
     DATABASE_URL: postgresql+psycopg://collections:collections@postgres:5432/collections
     REDIS_URL: redis://redis:6379/0
     MCP_TRANSPORT: http
-    ZOHO_MCP_URL: http://mcp-zoho:8101/mcp
+    ERP_MCP_URL: http://mcp-erp:8101/mcp
+    ODOO_URL: http://odoo:8069
     WHATSAPP_MCP_URL: http://mcp-whatsapp:8102/mcp
     EMAIL_MCP_URL: http://mcp-email:8103/mcp
   depends_on:
@@ -33,9 +34,9 @@ services:
   redis:
     image: redis:7-alpine
 
-  mcp-zoho:
+  mcp-erp:  # Odoo or Zoho, picked by ERP_BACKEND in .env
     <<: *app
-    command: python -m app.mcp_servers.zoho_server --http --port 8101
+    command: sh -c "python -m app.mcp_servers.$${ERP_BACKEND:-odoo}_server --http --port 8101"
   mcp-whatsapp:
     <<: *app
     command: python -m app.mcp_servers.whatsapp_server --http --port 8102
@@ -64,5 +65,29 @@ services:
     ports: ["8501:8501"]
     healthcheck: {disable: true}
 
+  # ---- optional: a real Odoo Community 19 (free, open source) -----------------
+  #   docker compose --profile odoo up -d odoo      ->  http://localhost:8069
+  odoo-db:
+    image: postgres:16
+    profiles: ["odoo"]
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+      POSTGRES_DB: postgres
+    volumes: [odoo-db:/var/lib/postgresql/data]
+
+  odoo:
+    image: odoo:19
+    profiles: ["odoo"]
+    depends_on: [odoo-db]
+    environment:
+      HOST: odoo-db
+      USER: odoo
+      PASSWORD: odoo
+    ports: ["8069:8069"]
+    volumes: [odoo-data:/var/lib/odoo]
+
 volumes:
   pgdata:
+  odoo-db:
+  odoo-data:

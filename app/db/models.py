@@ -78,6 +78,7 @@ class Customer(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     zoho_contact_id: Mapped[str | None] = mapped_column(String(64), unique=True)
+    odoo_partner_id: Mapped[int | None] = mapped_column(Integer, unique=True)
     name: Mapped[str] = mapped_column(String(200))
     contact_person: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(200))
@@ -100,6 +101,7 @@ class Invoice(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     number: Mapped[str] = mapped_column(String(32), unique=True)
     zoho_invoice_id: Mapped[str | None] = mapped_column(String(64), unique=True)
+    odoo_move_id: Mapped[int | None] = mapped_column(Integer, unique=True)
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), index=True)
     issue_date: Mapped[date] = mapped_column(Date)
     due_date: Mapped[date] = mapped_column(Date, index=True)

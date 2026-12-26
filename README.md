@@ -7,8 +7,9 @@
   <img src="https://img.shields.io/badge/python-3.11%2B-2D493B?logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/LangGraph-multi--agent-FF7F50" alt="LangGraph">
   <img src="https://img.shields.io/badge/MCP-3%20servers-2D493B" alt="MCP">
+  <img src="https://img.shields.io/badge/Odoo-Community%2019-714B67?logo=odoo&logoColor=white" alt="Odoo">
   <img src="https://img.shields.io/badge/PostgreSQL-pgvector-2D493B?logo=postgresql&logoColor=white" alt="pgvector">
-  <img src="https://img.shields.io/badge/tests-62%20passing-FF7F50" alt="tests">
+  <img src="https://img.shields.io/badge/tests-66%20passing-FF7F50" alt="tests">
   <img src="https://img.shields.io/badge/docker-compose-2D493B?logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/license-MIT-7A9A86" alt="MIT">
 </p>
@@ -49,9 +50,9 @@ This system automates that loop end to end and keeps a human in charge of the de
 <td width="33%" valign="top"><h3>🛡️ Guardrails</h3>Every amount must match the invoice data (Arabic digits too). No threats, no other customers' names, right language.</td>
 </tr>
 <tr>
-<td valign="top"><h3>🔌 MCP tools</h3>Zoho Books, WhatsApp Cloud API and SMTP as MCP servers, in-process or over streamable HTTP.</td>
+<td valign="top"><h3>🔌 MCP tools</h3>Odoo Community (or Zoho Books), WhatsApp Cloud API and SMTP as MCP servers, in-process or over streamable HTTP.</td>
 <td valign="top"><h3>📄 Contract RAG</h3>Customer-scoped pgvector search over contract PDFs. Payment terms come back with clause and page citations.</td>
-<td valign="top"><h3>🧪 Production basics</h3>62 tests on SQLite + Postgres, evals, LangSmith tracing, Celery jobs, Docker Compose, GitHub Actions CI.</td>
+<td valign="top"><h3>🧪 Production basics</h3>66 tests on SQLite + Postgres, evals, LangSmith tracing, Celery jobs, Docker Compose, GitHub Actions CI.</td>
 </tr>
 </table>
 
@@ -85,19 +86,23 @@ graph TD;
 | **Approvals inbox (human-in-the-loop)** | **Bilingual conversations (Arabic RTL)** |
 | ![approvals](docs/screenshots/03_approvals.png) | ![conversations](docs/screenshots/04_conversations.png) |
 
+**Odoo Community 19: every agent action lands in the invoice's chatter**
+
+![odoo](docs/screenshots/06_odoo_chatter.png)
+
 <a id="agents"></a>
 
 ## 🤖 What each agent does
 
 | Agent | Responsibility | Tools |
 |---|---|---|
-| **Risk** | Pulls the customer's AR position from Zoho. Scores risk 0–100 from four explainable factors: oldest days overdue (40), credit-limit utilisation (20), historical lateness (20), broken promises (20). Picks escalation stage 1 friendly → 2 firm → 3 final → 4 pre-legal. | `zoho.get_customer_account`, `zoho.list_overdue_invoices` |
+| **Risk** | Pulls the customer's AR position from the ERP (Odoo or Zoho). Scores risk 0–100 from four explainable factors: oldest days overdue (40), credit-limit utilisation (20), historical lateness (20), broken promises (20). Picks escalation stage 1 friendly → 2 firm → 3 final → 4 pre-legal. | `erp.get_customer_account`, `erp.list_overdue_invoices` |
 | **Contract** | Customer-scoped RAG over the signed contract PDF. Extracts net days, late fee %, credit limit, dispute window. Every term carries a clause/page citation. The LLM extraction is validated against verbatim regex matches. | pgvector `<=>` + HNSW index |
 | **Outreach** | Drafts reminders in the customer's language and channel. For replies, it classifies intent (`will_pay / payment_plan / already_paid / dispute / other`), extracts promised dates (EN + AR, GCC `dd/mm` format) and builds instalment plans that sum exactly to the fils. | Groq/Gemini (optional), bilingual templates |
 | **Supervisor** | Deterministic state machine that routes between agents and applies the approval policy. The LLM never decides whether a money action needs a human. | policy in `.env` |
 | **Guardrails** | Runs on every outgoing message: each amount must exist in the invoice data (Arabic-Indic digits included), no threatening language (EN/AR), no other customer's name, correct language, WhatsApp length limit. A failed LLM draft is auto-replaced by the verified template and sent to a human. | — |
 | **Human approval** | `interrupt()` pauses the graph. The run is checkpointed, so it survives restarts. A manager approves, edits or rejects from the dashboard or API. Edited text is re-checked by the guardrails. | Approvals inbox |
-| **Dispatch** | Sends via WhatsApp or email, logs the message, records promises to pay, writes comments back to Zoho invoices and marks disputes. | `whatsapp.send_text`, `email.send_email`, `zoho.add_invoice_comment` |
+| **Dispatch** | Sends via WhatsApp or email, logs the message, records promises to pay, writes notes to the invoice's Odoo chatter and marks disputes. | `whatsapp.send_text`, `email.send_email`, `erp.add_invoice_comment` |
 
 **Needs a human when:** stage-4 pre-legal notice · outstanding > 5,000 BHD · payment plan > 2,000 BHD or > 3 instalments · customer disputes · legal wording in a lower-stage draft · LLM draft failed guardrails. All thresholds can be changed in `.env`.
 
@@ -107,12 +112,13 @@ graph TD;
 |---|---|
 | Agents | LangGraph 1.x, LangChain core, checkpointing (SQLite locally / Postgres in prod) |
 | LLM | Groq (primary) → Gemini (fallback) → deterministic rules (no key) |
+| ERP | **Odoo Community 19** via JSON-2 API (default) or Zoho Books, both behind the same MCP tools |
 | Tools | MCP 2.x servers (`MCPServer`): in-process, or streamable HTTP in Docker |
 | Data / RAG | PostgreSQL + pgvector (HNSW, cosine), SQLAlchemy 2. Embeddings: offline hash or Gemini |
 | API | FastAPI (REST + WhatsApp webhook, API-key auth) |
 | Jobs | Celery + Redis (daily run Sun–Thu, broken-promise checker) |
 | UI | Streamlit (KPIs, risk queue, approvals inbox, RTL Arabic conversations, simulator) |
-| Quality | pytest (62 tests, SQLite + Postgres matrix), ruff, eval suite, LangSmith experiments |
+| Quality | pytest (66 tests, SQLite + Postgres matrix), ruff, eval suite, LangSmith experiments |
 | Deploy | Docker Compose (9 services), GitHub Actions CI, Render blueprint, free scheduled trigger |
 
 <a id="quick-start"></a>
@@ -139,7 +145,7 @@ docker compose up --build
 # API  http://localhost:8000/docs   Dashboard http://localhost:8501
 ```
 
-Compose runs Postgres + pgvector, Redis, the 3 MCP servers over HTTP, the API, the Celery worker, Celery beat and the dashboard.
+Compose runs Postgres + pgvector, Redis, the 3 MCP servers over HTTP, the API, the Celery worker, Celery beat and the dashboard. Add `--profile odoo` to also start a real Odoo Community 19 on port 8069.
 
 <a id="go-live"></a>
 
@@ -153,7 +159,8 @@ Put keys only in `.env`. It is git-ignored, so never commit it. Switch each inte
 | Gemini (fallback LLM + embeddings) | aistudio.google.com → Get API key | `GOOGLE_API_KEY`, optionally `EMBEDDINGS_PROVIDER=gemini` then `python -m app.rag.ingest` |
 | LangSmith tracing | smith.langchain.com → Settings → API keys | `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY` |
 | Postgres | Supabase or Neon free project (enable `vector` extension) | `DATABASE_URL=postgresql+psycopg://...` |
-| Zoho Books | api-console.zoho.com → Self Client → scope `ZohoBooks.fullaccess.all` → generate refresh token; org id from Books settings | `ZOHO_MODE=live`, `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`, `ZOHO_ORGANIZATION_ID` (use your data-centre domain, e.g. `zoho.sa`/`zoho.in`) |
+| Odoo Community | `docker compose --profile odoo up -d odoo` → http://localhost:8069 → create DB, install **Invoicing** → Preferences → Account Security → New API Key. Then `python -m scripts.odoo_seed` copies the demo data in. Full guide: [docs/ODOO.md](docs/ODOO.md) | `ERP_BACKEND=odoo`, `ODOO_MODE=live`, `ODOO_URL`, `ODOO_API_KEY` |
+| Zoho Books (alternative) | api-console.zoho.com → Self Client → scope `ZohoBooks.fullaccess.all` → generate refresh token; org id from Books settings | `ERP_BACKEND=zoho`, `ZOHO_MODE=live`, `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`, `ZOHO_ORGANIZATION_ID` (use your data-centre domain, e.g. `zoho.sa`/`zoho.in`) |
 | WhatsApp | developers.facebook.com → WhatsApp → test number + token. Add your phone as a verified recipient. Webhook: `https://<api>/webhooks/whatsapp` | `WHATSAPP_MODE=live`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TEST_RECIPIENT` |
 | Email | Gmail → 2-Step Verification ON → App passwords | `EMAIL_MODE=live`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_TEST_RECIPIENT` |
 
@@ -204,7 +211,7 @@ Write endpoints need the `X-API-Key` header.
 ## ✅ Testing & evaluation
 
 ```bash
-pytest                                   # 62 tests: risk, guardrails, intents (EN/AR), RAG, graph, API, MCP, live-mode safety
+pytest                                   # 66 tests: risk, guardrails, intents (EN/AR), RAG, graph, API, MCP, Odoo, live-mode safety
 TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/db pytest   # same suite on Postgres + pgvector
 python -m evals.run_evals                # intent accuracy, date/instalment extraction, draft guardrail pass-rate
 python -m evals.run_evals --langsmith    # upload dataset + experiment to LangSmith
@@ -225,7 +232,7 @@ One collection cycle on the demo portfolio (20 customers, 33 overdue invoices, B
 - Customer replies understood in both languages: promises to pay logged with dates, instalment plans built, disputes paused on the invoice and routed to finance.
 - DSO and overdue balance tracked against a baseline snapshot on the dashboard.
 
-*These are simulated numbers that show the mechanics. Run it on real Zoho data to measure actual DSO impact.*
+*These are simulated numbers that show the mechanics. Run it on real ERP data to measure actual DSO impact.*
 
 ## 🗂️ Project structure
 
@@ -236,7 +243,7 @@ One collection cycle on the demo portfolio (20 customers, 33 overdue invoices, B
 app/
   agents/        graph.py (LangGraph), supervisor.py, risk.py, contract.py, outreach.py,
                  intent.py, guardrails.py, templates.py (EN/AR), state.py
-  mcp_servers/   zoho_server.py, whatsapp_server.py, email_server.py, client.py
+  mcp_servers/   odoo_server.py (JSON-2 API), zoho_server.py, ledger.py, whatsapp_server.py, email_server.py, client.py
   rag/           embeddings.py, ingest.py (PDF → clauses), retriever.py (pgvector / python)
   llm/           client.py (Groq → Gemini → None, structured output)
   db/            models.py, session.py, seed.py
@@ -256,7 +263,8 @@ evals/  tests/  scripts/  docs/  .github/workflows/
 - **Money is Decimal with 3 decimals.** BHD has fils. Instalments absorb rounding in the last payment. Guardrails compare exact values.
 - **Checkpointed interrupts.** Approvals can wait hours. The LangGraph state lives in Postgres, so a deploy or restart doesn't lose a paused case.
 - **Customer-scoped retrieval.** Every vector query filters by `customer_id`, and a guardrail also blocks other customers' names, which gives two independent layers against data leakage.
-- **One store for agents.** The Zoho MCP server syncs Zoho into the local mirror, so agents read one consistent source and every write is audited.
+- **One store for agents, any ERP.** The ERP MCP server (Odoo or Zoho, same tool names) syncs the ERP into a local mirror, so agents read one consistent source and every write is audited. Swapping ERPs is one setting: `ERP_BACKEND`.
+- **Odoo through its own wizards.** Payments go through Odoo's Register Payment wizard and notes through chatter, so journals and reconciliation stay correct. Tested end to end against a real Odoo 19 database: 20 partners, 50 invoices, 22 payments, all BHD amounts matching to the fils.
 
 ## 🛣️ Roadmap
 

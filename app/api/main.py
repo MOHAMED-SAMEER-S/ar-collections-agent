@@ -60,7 +60,7 @@ class InboundMessage(BaseModel):
 @app.get("/health")
 def health() -> dict:
     s = get_settings()
-    return {"status": "ok", "env": s.environment, "zoho": s.zoho_mode, "whatsapp": s.whatsapp_mode,
+    return {"status": "ok", "env": s.environment, "erp": s.erp_backend, "erp_mode": s.odoo_mode if s.erp_backend == "odoo" else s.zoho_mode, "whatsapp": s.whatsapp_mode,
             "email": s.email_mode, "mcp_transport": s.mcp_transport,
             "llm": bool(s.groq_api_key or s.google_api_key)}
 

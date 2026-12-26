@@ -124,8 +124,27 @@ def check_email(send: bool) -> bool:
     return True
 
 
-def check_zoho() -> bool:
+def check_erp() -> bool:
     s = get_settings()
+    if s.erp_backend == "odoo":
+        if s.odoo_mode != "live":
+            line(SKIP, "Odoo", "ODOO_MODE=mock (uses the local demo data)")
+            return True
+        if not s.odoo_api_key:
+            line(FAIL, "Odoo", "missing ODOO_API_KEY (Odoo > Preferences > Account Security > New API Key)")
+            return False
+        from app.mcp_servers.odoo_server import OdooError, odoo
+
+        try:
+            me = odoo("res.users", "context_get")
+            n = odoo("account.move", "search_count", domain=[["move_type", "=", "out_invoice"], ["state", "=", "posted"],
+                                                             ["payment_state", "in", ["not_paid", "partial"]]])
+            line(OK, "Odoo", f"{s.odoo_url} reachable (lang {me.get('lang')}), {n} unpaid customer invoices")
+            return True
+        except OdooError as exc:
+            hint = "is the Invoicing app installed?" if "account.move" in str(exc) else "check ODOO_URL / ODOO_API_KEY / ODOO_DB"
+            line(FAIL, "Odoo", f"{exc}\n            hint: {hint}")
+            return False
     if s.zoho_mode != "live":
         line(SKIP, "Zoho", "ZOHO_MODE=mock (uses the local demo data)")
         return True
@@ -148,7 +167,7 @@ def main() -> int:
     a = ap.parse_args()
     s = get_settings()
     print(f"\nAI Collections Agent · connection check (ENVIRONMENT={s.environment})\n" + "-" * 60)
-    results = [check_llm() or True, check_whatsapp(a.send), check_email(a.send), check_zoho()]
+    results = [check_llm() or True, check_whatsapp(a.send), check_email(a.send), check_erp()]
     print("-" * 60)
     if all(results):
         print("All configured integrations look good.\n")

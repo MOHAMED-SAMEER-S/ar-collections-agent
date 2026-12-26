@@ -19,7 +19,7 @@ streamlit run app/dashboard/streamlit_app.py
 2. `GOOGLE_API_KEY`: aistudio.google.com. Groq ஃபெயில் ஆனா இது ஃபால்பேக்.
 3. `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY`: ஒவ்வொரு ஏஜென்ட் ஸ்டெப்பும் ட்ரேஸ்ல தெரியும்.
 4. `DATABASE_URL`: Supabase அல்லது Neon (ஃப்ரீ). `vector` எக்ஸ்டென்ஷனை ஆன் பண்ணுங்க.
-5. Zoho: `ZOHO_MODE=live` + client id, secret, refresh token, org id.
+5. Odoo: `ODOO_MODE=live` + `ODOO_URL` + `ODOO_API_KEY` (`docs/ODOO.md` பாருங்க).
 6. WhatsApp: `WHATSAPP_MODE=live` + token, phone number id. Webhook URL: `https://உங்க-api/webhooks/whatsapp`
 7. Email: `EMAIL_MODE=live` + Gmail App Password.
 
@@ -38,6 +38,6 @@ streamlit run app/dashboard/streamlit_app.py
 ## 4. ரெஸ்யூம் பாயின்ட்ஸ் (உதாரணம்)
 
 - Built a LangGraph multi-agent collections system (supervisor + 4 agents) with human-in-the-loop approvals, checkpointed on Postgres.
-- Exposed Zoho Books, WhatsApp Cloud API and SMTP as MCP servers. Bilingual EN/AR outreach with guardrails for amount accuracy and tone.
+- Integrated Odoo Community 19 (JSON-2 API) and Zoho Books behind one ERP MCP interface; WhatsApp Cloud API and SMTP as MCP servers. Bilingual EN/AR outreach with guardrails for amount accuracy and tone.
 - Customer-scoped RAG over contract PDFs with pgvector (HNSW) and cited payment terms.
-- 62 automated tests on SQLite + Postgres in GitHub Actions CI, LangSmith tracing and evals, Dockerised 9-service stack.
+- 66 automated tests on SQLite + Postgres in GitHub Actions CI, LangSmith tracing and evals, Dockerised 9-service stack.

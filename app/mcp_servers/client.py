@@ -16,10 +16,16 @@ from app.config import get_settings
 
 
 def _target(server: str):
+    """Resolve a logical server name. "erp" is whichever accounting backend ERP_BACKEND selects."""
     s = get_settings()
+    if server == "erp":
+        server = s.erp_backend
     if s.mcp_transport == "http":
-        return {"zoho": s.zoho_mcp_url, "whatsapp": s.whatsapp_mcp_url, "email": s.email_mcp_url}[server]
-    if server == "zoho":
+        erp = s.erp_mcp_url
+        return {"odoo": erp, "zoho": erp, "whatsapp": s.whatsapp_mcp_url, "email": s.email_mcp_url}[server]
+    if server == "odoo":
+        from app.mcp_servers.odoo_server import server as srv
+    elif server == "zoho":
         from app.mcp_servers.zoho_server import server as srv
     elif server == "whatsapp":
         from app.mcp_servers.whatsapp_server import server as srv

@@ -10,8 +10,7 @@ from __future__ import annotations
 
 import argparse
 import time
-from datetime import date, datetime
-from decimal import Decimal
+from datetime import date
 
 import httpx
 from mcp.server.mcpserver import MCPServer
@@ -20,6 +19,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.db.models import Customer, Invoice, InvoiceStatus
 from app.db.session import session_scope
+from app.mcp_servers import ledger
 from app.money import q, vat_split
 
 server = MCPServer("zoho-books", instructions="Accounts receivable data from Zoho Books (invoices, customers, payments).")
@@ -93,15 +93,6 @@ def _live_sync() -> dict:
     return {"mode": "live", "created": created, "updated": updated}
 
 
-def _invoice_dict(inv: Invoice, today: date) -> dict:
-    return {
-        "invoice_id": inv.id, "number": inv.number, "customer_id": inv.customer_id,
-        "issue_date": inv.issue_date.isoformat(), "due_date": inv.due_date.isoformat(),
-        "subtotal": str(inv.subtotal), "vat": str(inv.vat), "total": str(inv.total), "balance": str(inv.balance),
-        "status": inv.status.value, "days_overdue": max(0, (today - inv.due_date).days),
-    }
-
-
 # ----------------------------------------------------------------------- tools
 @server.tool()
 def sync_overdue_invoices() -> dict:
@@ -114,78 +105,37 @@ def sync_overdue_invoices() -> dict:
 @server.tool()
 def list_overdue_invoices(as_of: str | None = None) -> dict:
     """List all unpaid invoices that are past their due date."""
-    today = date.fromisoformat(as_of) if as_of else date.today()
-    with session_scope() as s:
-        rows = s.scalars(
-            select(Invoice).where(Invoice.status.in_([InvoiceStatus.open, InvoiceStatus.overdue]),
-                                  Invoice.due_date < today, Invoice.balance > 0).order_by(Invoice.due_date)
-        ).all()
-        return {"invoices": [_invoice_dict(i, today) for i in rows]}
+    return ledger.list_overdue(as_of)
 
 
 @server.tool()
 def get_customer_account(customer_id: int, as_of: str | None = None) -> dict:
     """Customer profile, open invoices and payment history (days late on paid invoices)."""
-    today = date.fromisoformat(as_of) if as_of else date.today()
-    with session_scope() as s:
-        c = s.get(Customer, customer_id)
-        if c is None:
-            return {"error": f"customer {customer_id} not found"}
-        open_inv = [_invoice_dict(i, today) for i in c.invoices
-                    if i.status in (InvoiceStatus.open, InvoiceStatus.overdue, InvoiceStatus.disputed) and i.balance > 0]
-        history = [{"number": i.number, "total": str(i.total), "days_late": max(0, (i.paid_date - i.due_date).days)}
-                   for i in c.invoices if i.status == InvoiceStatus.paid and i.paid_date]
-        return {
-            "customer": {"id": c.id, "name": c.name, "contact_person": c.contact_person, "email": c.email,
-                         "phone": c.phone, "language": c.language, "preferred_channel": c.preferred_channel,
-                         "credit_limit": str(c.credit_limit), "segment": c.segment,
-                         "broken_promises": c.broken_promises, "do_not_contact": c.do_not_contact},
-            "open_invoices": open_inv,
-            "payment_history": history,
-        }
+    return ledger.customer_account(customer_id, as_of)
 
 
 @server.tool()
 def add_invoice_comment(invoice_number: str, comment: str) -> dict:
     """Add an internal comment to an invoice (visible to the finance team in Zoho)."""
-    with session_scope() as s:
-        inv = s.scalar(select(Invoice).where(Invoice.number == invoice_number))
-        if inv is None:
-            return {"error": f"invoice {invoice_number} not found"}
-        stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
-        inv.notes = ((inv.notes or "") + f"\n[{stamp}] {comment}").strip()
-        if get_settings().zoho_mode == "live" and inv.zoho_invoice_id:
-            _zoho("POST", f"/invoices/{inv.zoho_invoice_id}/comments", json={"description": comment})
-        return {"ok": True, "invoice": invoice_number}
+    res, inv = ledger.add_note(invoice_number, comment)
+    if inv is not None and get_settings().zoho_mode == "live" and inv.zoho_invoice_id:
+        _zoho("POST", f"/invoices/{inv.zoho_invoice_id}/comments", json={"description": comment})
+    return res
 
 
 @server.tool()
 def mark_invoice_disputed(invoice_number: str, reason: str) -> dict:
     """Flag an invoice as disputed so automated reminders pause for it."""
-    with session_scope() as s:
-        inv = s.scalar(select(Invoice).where(Invoice.number == invoice_number))
-        if inv is None:
-            return {"error": f"invoice {invoice_number} not found"}
-        inv.status = InvoiceStatus.disputed
-        inv.notes = ((inv.notes or "") + f"\n[dispute] {reason}").strip()
-        return {"ok": True}
+    res, inv = ledger.mark_disputed(invoice_number, reason)
+    if inv is not None and get_settings().zoho_mode == "live" and inv.zoho_invoice_id:
+        _zoho("POST", f"/invoices/{inv.zoho_invoice_id}/comments", json={"description": f"[Dispute] {reason}"})
+    return res
 
 
 @server.tool()
 def record_payment(invoice_number: str, amount: str, payment_date: str | None = None) -> dict:
     """Record a customer payment against an invoice (mock mode / demo simulation)."""
-    with session_scope() as s:
-        inv = s.scalar(select(Invoice).where(Invoice.number == invoice_number))
-        if inv is None:
-            return {"error": f"invoice {invoice_number} not found"}
-        if inv.status == InvoiceStatus.paid or inv.balance <= 0:
-            return {"error": f"invoice {invoice_number} is already paid"}
-        paid = q(Decimal(amount))
-        inv.balance = q(max(inv.balance - paid, Decimal("0")))
-        if inv.balance == 0:
-            inv.status = InvoiceStatus.paid
-            inv.paid_date = date.fromisoformat(payment_date) if payment_date else date.today()
-        return {"ok": True, "balance": str(inv.balance), "status": inv.status.value}
+    return ledger.apply_payment(invoice_number, amount, payment_date)[0]
 
 
 if __name__ == "__main__":

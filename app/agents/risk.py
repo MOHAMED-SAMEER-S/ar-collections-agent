@@ -86,7 +86,7 @@ def score_account(account: dict) -> dict:
 
 
 def risk_agent(state: dict) -> dict:
-    account = call_tool("zoho", "get_customer_account", {"customer_id": state["customer_id"], "as_of": state["as_of"]})
+    account = call_tool("erp", "get_customer_account", {"customer_id": state["customer_id"], "as_of": state["as_of"]})
     if "error" in account:
         return {"account": account, "risk": {"skip": True, "skip_reason": account["error"], "score": 0, "stage": 0},
                 "steps": ["risk:error"]}
@@ -97,11 +97,11 @@ def risk_agent(state: dict) -> dict:
 def build_queue(as_of: date | None = None) -> list[dict]:
     """Portfolio view: every customer with overdue invoices, highest risk first."""
     as_of_s = (as_of or date.today()).isoformat()
-    call_tool("zoho", "sync_overdue_invoices")
-    overdue = call_tool("zoho", "list_overdue_invoices", {"as_of": as_of_s})["invoices"]
+    call_tool("erp", "sync_overdue_invoices")
+    overdue = call_tool("erp", "list_overdue_invoices", {"as_of": as_of_s})["invoices"]
     queue = []
     for cid in sorted({i["customer_id"] for i in overdue}):
-        account = call_tool("zoho", "get_customer_account", {"customer_id": cid, "as_of": as_of_s})
+        account = call_tool("erp", "get_customer_account", {"customer_id": cid, "as_of": as_of_s})
         risk = score_account(account)
         if risk.get("skip"):
             continue

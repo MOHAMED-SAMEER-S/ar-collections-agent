@@ -11,6 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -39,7 +40,7 @@ class Settings(BaseSettings):
     # so the whole system still runs end to end.
     groq_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-120b"  # llama-3.3-70b was retired on Groq free tier (Aug 2026)
-    google_api_key: str | None = None
+    google_api_key: str | None = Field(None, validation_alias=AliasChoices("GOOGLE_API_KEY", "GEMINI_API_KEY"))
     gemini_model: str = "gemini-3.8-flash"
     llm_temperature: float = 0.2
 
@@ -58,9 +59,20 @@ class Settings(BaseSettings):
     # inprocess: agents call the MCP servers in the same process (simple, used in tests)
     # http: agents call separately running MCP servers over streamable HTTP (docker-compose)
     mcp_transport: Literal["inprocess", "http"] = "inprocess"
-    zoho_mcp_url: str = "http://localhost:8101/mcp"
+    erp_mcp_url: str = "http://localhost:8101/mcp"
     whatsapp_mcp_url: str = "http://localhost:8102/mcp"
     email_mcp_url: str = "http://localhost:8103/mcp"
+
+    # --- ERP: which accounting system the agents read invoices from ----------
+    # odoo (Odoo Community 19+, free & open source) or zoho (Zoho Books). Each has mock|live.
+    erp_backend: Literal["odoo", "zoho"] = "odoo"
+
+    # --- Odoo Community (JSON-2 external API, Odoo 19+) -------------------------
+    odoo_mode: Literal["mock", "live"] = "mock"
+    odoo_url: str = "http://localhost:8069"
+    odoo_db: str | None = None            # only needed if the server hosts several databases
+    odoo_api_key: str | None = None       # Odoo > Preferences > Account Security > New API Key
+    odoo_vat_tax_name: str = "VAT 10%"    # sale tax used when pushing demo invoices into Odoo
 
     # --- Zoho Books ----------------------------------------------------------
     zoho_mode: Literal["mock", "live"] = "mock"

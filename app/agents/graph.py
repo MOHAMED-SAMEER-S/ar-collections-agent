@@ -123,9 +123,9 @@ def dispatch(state: CaseState) -> dict:
     # write back to Zoho so the finance team sees the activity on each invoice
     note = f"Collections agent: sent {draft['kind']} via {draft['channel']} ({'auto' if auto else 'approved'})"
     for inv in state["risk"].get("overdue_invoices", [])[:5]:
-        call_tool("zoho", "add_invoice_comment", {"invoice_number": inv, "comment": note})
+        call_tool("erp", "add_invoice_comment", {"invoice_number": inv, "comment": note})
         if intent == "dispute":
-            call_tool("zoho", "mark_invoice_disputed", {"invoice_number": inv,
+            call_tool("erp", "mark_invoice_disputed", {"invoice_number": inv,
                                                         "reason": (state.get("inbound_text") or "")[:200]})
     audit("dispatch", "message_sent", state["customer_id"], state.get("thread_id"), message_id=msg_id,
           channel=draft["channel"], kind=draft["kind"], auto=auto, source=draft.get("source"))
