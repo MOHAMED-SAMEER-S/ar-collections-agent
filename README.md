@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/LangGraph-multi--agent-FF7F50" alt="LangGraph">
   <img src="https://img.shields.io/badge/MCP-3%20servers-2D493B" alt="MCP">
   <img src="https://img.shields.io/badge/PostgreSQL-pgvector-2D493B?logo=postgresql&logoColor=white" alt="pgvector">
-  <img src="https://img.shields.io/badge/tests-56%20passing-FF7F50" alt="tests">
+  <img src="https://img.shields.io/badge/tests-62%20passing-FF7F50" alt="tests">
   <img src="https://img.shields.io/badge/docker-compose-2D493B?logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/license-MIT-7A9A86" alt="MIT">
 </p>
@@ -51,7 +51,7 @@ This system automates that loop end to end and keeps a human in charge of the de
 <tr>
 <td valign="top"><h3>🔌 MCP tools</h3>Zoho Books, WhatsApp Cloud API and SMTP as MCP servers, in-process or over streamable HTTP.</td>
 <td valign="top"><h3>📄 Contract RAG</h3>Customer-scoped pgvector search over contract PDFs. Payment terms come back with clause and page citations.</td>
-<td valign="top"><h3>🧪 Production basics</h3>56 tests on SQLite + Postgres, evals, LangSmith tracing, Celery jobs, Docker Compose, GitHub Actions CI.</td>
+<td valign="top"><h3>🧪 Production basics</h3>62 tests on SQLite + Postgres, evals, LangSmith tracing, Celery jobs, Docker Compose, GitHub Actions CI.</td>
 </tr>
 </table>
 
@@ -112,7 +112,7 @@ graph TD;
 | API | FastAPI (REST + WhatsApp webhook, API-key auth) |
 | Jobs | Celery + Redis (daily run Sun–Thu, broken-promise checker) |
 | UI | Streamlit (KPIs, risk queue, approvals inbox, RTL Arabic conversations, simulator) |
-| Quality | pytest (56 tests, SQLite + Postgres matrix), ruff, eval suite, LangSmith experiments |
+| Quality | pytest (62 tests, SQLite + Postgres matrix), ruff, eval suite, LangSmith experiments |
 | Deploy | Docker Compose (9 services), GitHub Actions CI, Render blueprint, free scheduled trigger |
 
 <a id="quick-start"></a>
@@ -154,10 +154,21 @@ Put keys only in `.env`. It is git-ignored, so never commit it. Switch each inte
 | LangSmith tracing | smith.langchain.com → Settings → API keys | `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY` |
 | Postgres | Supabase or Neon free project (enable `vector` extension) | `DATABASE_URL=postgresql+psycopg://...` |
 | Zoho Books | api-console.zoho.com → Self Client → scope `ZohoBooks.fullaccess.all` → generate refresh token; org id from Books settings | `ZOHO_MODE=live`, `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`, `ZOHO_ORGANIZATION_ID` (use your data-centre domain, e.g. `zoho.sa`/`zoho.in`) |
-| WhatsApp | developers.facebook.com → WhatsApp → test number + temporary/permanent token. Set webhook to `https://<api>/webhooks/whatsapp` | `WHATSAPP_MODE=live`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN` |
-| Email | Gmail → Google Account → App passwords | `EMAIL_MODE=live`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` |
+| WhatsApp | developers.facebook.com → WhatsApp → test number + token. Add your phone as a verified recipient. Webhook: `https://<api>/webhooks/whatsapp` | `WHATSAPP_MODE=live`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TEST_RECIPIENT` |
+| Email | Gmail → 2-Step Verification ON → App passwords | `EMAIL_MODE=live`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_TEST_RECIPIENT` |
 
-> **WhatsApp note:** Meta only allows free-form text within 24 h of the customer's last message. For first-contact reminders, create an approved template and use the `whatsapp.send_template` MCP tool.
+**Safety first.** The demo customers have made-up numbers and addresses. In live mode every WhatsApp and email is redirected to `WHATSAPP_TEST_RECIPIENT` / `EMAIL_TEST_RECIPIENT` (with a `[to: …]` header). Live sending to real customers is refused unless `ENVIRONMENT=prod`. Replies from your test phone are matched to the customer you last messaged.
+
+**Check before you switch on:**
+
+```bash
+python -m scripts.check_connections          # read-only: LLM answers, Meta token valid, SMTP login ok
+python -m scripts.check_connections --send   # also sends one test WhatsApp + one test email to you
+```
+
+> **WhatsApp 24-hour rule:** Meta only allows free-form text to someone who messaged your number in the last 24 h (error 131047). The agent then sends the approved `WHATSAPP_FALLBACK_TEMPLATE` (`hello_world` on test numbers) so the customer can reply and open the window. For production, create your own reminder template and use `whatsapp.send_template`.
+
+Step-by-step guide (Tamil + English): [docs/GO_LIVE.md](docs/GO_LIVE.md)
 
 ### Deploy free on Render
 
@@ -193,7 +204,7 @@ Write endpoints need the `X-API-Key` header.
 ## ✅ Testing & evaluation
 
 ```bash
-pytest                                   # 56 tests: risk, guardrails, intents (EN/AR), RAG, graph, API, MCP
+pytest                                   # 62 tests: risk, guardrails, intents (EN/AR), RAG, graph, API, MCP, live-mode safety
 TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/db pytest   # same suite on Postgres + pgvector
 python -m evals.run_evals                # intent accuracy, date/instalment extraction, draft guardrail pass-rate
 python -m evals.run_evals --langsmith    # upload dataset + experiment to LangSmith

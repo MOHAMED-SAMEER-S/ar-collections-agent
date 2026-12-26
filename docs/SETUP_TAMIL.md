@@ -40,4 +40,4 @@ streamlit run app/dashboard/streamlit_app.py
 - Built a LangGraph multi-agent collections system (supervisor + 4 agents) with human-in-the-loop approvals, checkpointed on Postgres.
 - Exposed Zoho Books, WhatsApp Cloud API and SMTP as MCP servers. Bilingual EN/AR outreach with guardrails for amount accuracy and tone.
 - Customer-scoped RAG over contract PDFs with pgvector (HNSW) and cited payment terms.
-- 56 automated tests on SQLite + Postgres in GitHub Actions CI, LangSmith tracing and evals, Dockerised 9-service stack.
+- 62 automated tests on SQLite + Postgres in GitHub Actions CI, LangSmith tracing and evals, Dockerised 9-service stack.

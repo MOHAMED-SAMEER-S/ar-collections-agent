@@ -48,3 +48,10 @@ def test_language_mismatch():
 def test_whatsapp_length_limit():
     assert any(v["rule"] == "length" for v in run("a " * 800)["violations"])
     assert run("a " * 800, channel="email")["ok"]
+
+
+def test_rounded_amounts_and_percentages():
+    # an LLM rounding 1,234.567 to 1,234.57 must be caught; percentages must not be treated as money
+    assert any(v["rule"] == "amount_mismatch" for v in run("Please pay BHD 1,234.57 now.")["violations"])
+    assert any(v["rule"] == "amount_mismatch" for v in run("Please pay BHD 1,235 now.")["violations"])
+    assert run("A late charge of 1.5% per month and 10% VAT applies to INV-1002 due 2026-10-01.")["ok"]

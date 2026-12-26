@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 
 from app.money import q
 
-MONEY = re.compile(r"(?<![\d.])(\d{1,3}(?:,\d{3})+\.\d{3}|\d+\.\d{3})(?![\d])")
+MONEY = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d{1,3})?|\d+\.\d{1,3})(?![\d%])(?!\s%)")  # money-like, not percentages
 ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩٫٬", "0123456789.,")
 ARABIC_CHARS = re.compile(r"[\u0600-\u06FF]")
 

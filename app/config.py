@@ -38,9 +38,9 @@ class Settings(BaseSettings):
     # If no key is set the agents fall back to deterministic rules/templates,
     # so the whole system still runs end to end.
     groq_api_key: str | None = None
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"  # llama-3.3-70b was retired on Groq free tier (Aug 2026)
     google_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.8-flash"
     llm_temperature: float = 0.2
 
     # --- Embeddings / RAG ----------------------------------------------------
@@ -76,7 +76,14 @@ class Settings(BaseSettings):
     whatsapp_token: str | None = None
     whatsapp_phone_number_id: str | None = None
     whatsapp_verify_token: str = "verify-me"
-    whatsapp_api_version: str = "v21.0"
+    whatsapp_api_version: str = "v26.0"
+    # SAFETY: while testing, every live WhatsApp message goes to THIS number instead of the customer's.
+    # Required in live mode unless ENVIRONMENT=prod (the demo customers have made-up numbers).
+    whatsapp_test_recipient: str | None = None
+    # Meta blocks free text to a number that hasn't messaged you in 24h (error 131047). In that case the
+    # approved template below is sent instead. Test numbers come with "hello_world" pre-approved.
+    whatsapp_fallback_template: str | None = "hello_world"
+    whatsapp_template_language: str = "en_US"
 
     # --- Email ---------------------------------------------------------------
     email_mode: Literal["mock", "live"] = "mock"
@@ -85,6 +92,8 @@ class Settings(BaseSettings):
     smtp_user: str | None = None
     smtp_password: str | None = None
     email_from: str = "accounts@example.com"
+    # SAFETY: while testing, every live email goes to this address. Required unless ENVIRONMENT=prod.
+    email_test_recipient: str | None = None
 
     # --- Celery / Redis ------------------------------------------------------
     redis_url: str = "redis://localhost:6379/0"

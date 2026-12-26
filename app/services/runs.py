@@ -80,11 +80,31 @@ def run_collection_cycle(as_of: date | None = None, limit: int | None = None) ->
     return {"run_id": run_id, "customers": len(queue), "summary": summary, "results": results}
 
 
+def _digits(phone: str | None) -> str:
+    return "".join(ch for ch in (phone or "") if ch.isdigit())
+
+
 def find_customer_by_phone(phone: str) -> int | None:
-    digits = "".join(ch for ch in phone if ch.isdigit())
+    """Map an inbound WhatsApp sender to a customer.
+
+    In test mode all outbound messages go to WHATSAPP_TEST_RECIPIENT, so a reply from that number
+    belongs to whichever customer we last messaged on WhatsApp.
+    """
+    from app.config import get_settings
+
+    digits = _digits(phone)
+    if not digits:
+        return None
+    test = _digits(get_settings().whatsapp_test_recipient)
+    if test and test[-8:] == digits[-8:]:
+        with session_scope() as s:
+            last = s.scalar(select(Message.customer_id).where(Message.direction == "out", Message.channel == "whatsapp")
+                            .order_by(Message.created_at.desc(), Message.id.desc()).limit(1))
+        if last:
+            return last
     with session_scope() as s:
         for cid, p in s.execute(select(Customer.id, Customer.phone)).all():
-            if "".join(ch for ch in p if ch.isdigit()).endswith(digits[-8:]):
+            if _digits(p).endswith(digits[-8:]):
                 return cid
     return None
 
