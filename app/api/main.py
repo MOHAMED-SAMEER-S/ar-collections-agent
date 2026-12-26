@@ -9,12 +9,15 @@ from contextlib import asynccontextmanager
 from datetime import date
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.agents.risk import build_queue
-from app.config import get_settings
+from app.api.ui import iso
+from app.api.ui import router as ui_router
+from app.config import ROOT_DIR, get_settings
 from app.db.models import Approval, ApprovalStatus, AuditLog, Customer, Message
 from app.db.session import init_db, session_scope
 from app.services import runs
@@ -29,6 +32,13 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="AI Collections Agent", version="1.0.0", lifespan=lifespan,
               description="Multi-agent accounts-receivable collections (LangGraph + MCP).")
+app.include_router(ui_router)
+app.mount("/app", StaticFiles(directory=ROOT_DIR / "app" / "web", html=True), name="web")
+
+
+@app.get("/", include_in_schema=False)
+def root() -> RedirectResponse:
+    return RedirectResponse("/app/")
 
 
 def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
@@ -98,7 +108,8 @@ def list_approvals(status: ApprovalStatus = ApprovalStatus.pending) -> list[dict
         return [{"id": a.id, "customer_id": a.customer_id, "customer": a.payload.get("customer"),
                  "reasons": a.reasons, "channel": a.channel, "language": a.language, "subject": a.draft_subject,
                  "body": a.draft_body, "amount_at_stake": str(a.amount_at_stake), "plan": a.payload.get("plan"),
-                 "created_at": a.created_at.isoformat()} for a in rows]
+                 "risk": a.payload.get("risk"), "intent": a.payload.get("intent"),
+                 "created_at": iso(a.created_at)} for a in rows]
 
 
 @app.post("/approvals/{approval_id}/decision", dependencies=[Depends(require_api_key)])
@@ -118,14 +129,14 @@ def conversation(customer_id: int) -> dict:
         msgs = s.scalars(select(Message).where(Message.customer_id == customer_id).order_by(Message.created_at)).all()
         return {"customer": c.name, "language": c.language,
                 "messages": [{"direction": m.direction, "channel": m.channel, "body": m.body, "intent": m.intent,
-                              "auto_sent": m.auto_sent, "at": m.created_at.isoformat()} for m in msgs]}
+                              "auto_sent": m.auto_sent, "at": iso(m.created_at)} for m in msgs]}
 
 
 @app.get("/audit")
 def audit_log(limit: int = Query(100, le=1000)) -> list[dict]:
     with session_scope() as s:
         rows = s.scalars(select(AuditLog).order_by(AuditLog.id.desc()).limit(limit)).all()
-        return [{"at": r.created_at.isoformat(), "actor": r.actor, "action": r.action,
+        return [{"at": iso(r.created_at), "actor": r.actor, "action": r.action,
                  "customer_id": r.customer_id, "details": r.details} for r in rows]
 
 

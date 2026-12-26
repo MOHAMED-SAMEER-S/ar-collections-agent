@@ -90,6 +90,6 @@ Meta Business Settings → **System users** → Add → Admin → **Generate tok
 ## Run it
 
 ```
-streamlit run app/dashboard/streamlit_app.py
+uvicorn app.api.main:app      # அப்புறம் http://localhost:8000
 ```
 சைட்பார்ல **Integrations** பகுதியில WhatsApp, Email, LLM மூணும் பச்சை **live** பில்லா காட்டணும்.

@@ -20,8 +20,9 @@ html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, selec
 .block-container{padding-top:1.6rem;padding-bottom:3rem;max-width:1320px;}
 
 /* hide Streamlit chrome */
-[data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer {display:none !important;}
-header[data-testid="stHeader"]{background:transparent;height:0;}
+/* keep the header (it holds the "expand sidebar" button); hide only the menu / deploy chrome */
+[data-testid="stDecoration"], #MainMenu, [data-testid="stMainMenu"], [data-testid="stAppDeployButton"], footer {display:none !important;}
+header[data-testid="stHeader"]{background:transparent;}
 
 /* ---------- sidebar ---------- */
 [data-testid="stSidebar"]{background:linear-gradient(180deg,#2D493B 0%,#24392F 100%);}

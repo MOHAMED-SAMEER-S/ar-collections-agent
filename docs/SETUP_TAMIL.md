@@ -8,10 +8,10 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 copy .env.example .env            # Mac/Linux: cp .env.example .env
 python -m app.db.seed --reset
-streamlit run app/dashboard/streamlit_app.py
+uvicorn app.api.main:app
 ```
 
-பிரவுசர்ல http://localhost:8501 திறக்கும். சைட்பார்ல **Run collection cycle** அழுத்துங்க. அப்புறம் **Approvals** டேப்ல அப்ரூவ் பண்ணுங்க. **Simulate customer** டேப்ல அரபிக், இங்கிலீஷ் ரிப்ளை அனுப்பிப் பாருங்க.
+பிரவுசர்ல http://localhost:8000 திறங்க. மேல வலது பக்கம் இருக்கிற **Run collection cycle** அழுத்துங்க. அப்புறம் இடது மெனுவுல **Approvals**-ல அப்ரூவ் பண்ணுங்க. **Simulate reply**-ல அரபிக், இங்கிலீஷ் ரிப்ளை அனுப்பிப் பாருங்க. இடது மெனுவை மூடவும் திறக்கவும் அதுல இருக்கிற `‹` பட்டனை அழுத்துங்க, இல்லன்னா கீபோர்டுல `[` அழுத்துங்க. 🌙 பட்டன் dark mode-ஐ ஆன் பண்ணும்.
 
 ## 2. கீஸ் போடும் வரிசை (ஒவ்வொண்ணா)
 

@@ -60,13 +60,13 @@ python -m scripts.odoo_seed
 ## 7. ஓட்டுங்க
 
 ```
-streamlit run app/dashboard/streamlit_app.py
+uvicorn app.api.main:app      # அப்புறம் http://localhost:8000
 ```
 சைட்பார்ல **Odoo: live** காட்டும். **Run collection cycle** அழுத்தினா:
 - ஏஜென்ட்கள் Odoo-லிருந்து கட்டாத இன்வாய்ஸ்களை எடுக்கும்.
 - அனுப்பின ஒவ்வொரு மெசேஜும் அந்த இன்வாய்ஸோட **chatter**-ல note-ஆ வரும்.
 - கஸ்டமர் டிஸ்ப்யூட் பண்ணினா, ⚠️ note போடும்.
-- டேஷ்போர்டுல "Record payment (Odoo)" அழுத்தினா, Odoo-ஓட **Register Payment** வழியா payment பதிவு ஆகும். இன்வாய்ஸ் **Paid** ஆயிடும்.
+- டேஷ்போர்டு Conversations-ல ஒரு இன்வாய்ஸுக்கு "Mark paid" அழுத்தினா, Odoo-ஓட **Register Payment** வழியா payment பதிவு ஆகும். இன்வாய்ஸ் **Paid** ஆயிடும்.
 - Odoo-லயே யாராவது payment போட்டா, அடுத்த sync-ல அந்த இன்வாய்ஸ் தானா queue-லிருந்து போயிடும்.
 
 ## இது எப்படி வேலை செய்யுது (இன்டர்வியூக்கு)

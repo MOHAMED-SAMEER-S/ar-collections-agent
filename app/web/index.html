@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collections Agent</title>
+  <meta name="description" content="Multi-agent accounts-receivable collections dashboard">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF7F50'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='26' text-anchor='middle' fill='%2324392F'%3EGS%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app.css">
+  <script>
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="mark" id="brand-mark">GS</div>
+        <div class="brand-text"><b>Collections Agent</b><small id="brand-company">…</small></div>
+        <button class="collapse-btn" id="collapse" title="Collapse sidebar  [" aria-label="Collapse or expand sidebar"></button>
+      </div>
+      <nav class="nav" id="nav"></nav>
+      <div class="side-section">
+        <h6>Integrations</h6>
+        <div id="integrations"></div>
+      </div>
+      <div class="side-foot">LangGraph · MCP · RAG<br>Supervisor + 4 agents</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar" id="topbar">
+        <button class="icon-btn menu-btn" id="menu" aria-label="Open menu"></button>
+        <div class="crumbs" id="crumbs"></div>
+        <div class="top-actions">
+          <button class="icon-btn" id="refresh" title="Refresh" aria-label="Refresh"></button>
+          <button class="icon-btn" id="theme" title="Toggle theme" aria-label="Toggle dark mode"></button>
+          <button class="btn btn-coral" id="run"></button>
+        </div>
+      </header>
+      <main id="view"></main>
+    </div>
+  </div>
+  <div class="toasts" id="toasts"></div>
+  <script src="app.js"></script>
+</body>
+</html>

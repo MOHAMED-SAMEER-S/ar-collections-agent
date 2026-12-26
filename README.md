@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/MCP-3%20servers-2D493B" alt="MCP">
   <img src="https://img.shields.io/badge/Odoo-Community%2019-714B67?logo=odoo&logoColor=white" alt="Odoo">
   <img src="https://img.shields.io/badge/PostgreSQL-pgvector-2D493B?logo=postgresql&logoColor=white" alt="pgvector">
-  <img src="https://img.shields.io/badge/tests-66%20passing-FF7F50" alt="tests">
+  <img src="https://img.shields.io/badge/tests-67%20passing-FF7F50" alt="tests">
   <img src="https://img.shields.io/badge/docker-compose-2D493B?logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/license-MIT-7A9A86" alt="MIT">
 </p>
@@ -35,7 +35,7 @@
   <img src="docs/assets/demo.gif" alt="Dashboard demo: run collection cycle, approve a pre-legal notice, Arabic payment-plan reply" width="100%">
 </p>
 
-<sub>Run the daily cycle → risky cases stop for approval → a manager approves → an Arabic customer asks for instalments → the agent builds a 3-month plan and routes it for approval.</sub>
+<sub>Run the daily cycle (live agent stepper) → risky cases stop for approval → a manager approves → an Arabic customer asks for instalments → the agent builds a 3-month plan → dark mode and a collapsible sidebar.</sub>
 
 ## 💡 Why this exists
 
@@ -52,7 +52,7 @@ This system automates that loop end to end and keeps a human in charge of the de
 <tr>
 <td valign="top"><h3>🔌 MCP tools</h3>Odoo Community (or Zoho Books), WhatsApp Cloud API and SMTP as MCP servers, in-process or over streamable HTTP.</td>
 <td valign="top"><h3>📄 Contract RAG</h3>Customer-scoped pgvector search over contract PDFs. Payment terms come back with clause and page citations.</td>
-<td valign="top"><h3>🧪 Production basics</h3>66 tests on SQLite + Postgres, evals, LangSmith tracing, Celery jobs, Docker Compose, GitHub Actions CI.</td>
+<td valign="top"><h3>🧪 Production basics</h3>67 tests on SQLite + Postgres, evals, LangSmith tracing, Celery jobs, Docker Compose, GitHub Actions CI.</td>
 </tr>
 </table>
 
@@ -85,6 +85,8 @@ graph TD;
 | ![overview](docs/screenshots/01_overview.png) | ![queue](docs/screenshots/02_queue.png) |
 | **Approvals inbox (human-in-the-loop)** | **Bilingual conversations (Arabic RTL)** |
 | ![approvals](docs/screenshots/03_approvals.png) | ![conversations](docs/screenshots/04_conversations.png) |
+| **Activity / audit trail** | **Dark mode** |
+| ![activity](docs/screenshots/05_activity.png) | ![dark](docs/screenshots/07_dark.png) |
 
 **Odoo Community 19: every agent action lands in the invoice's chatter**
 
@@ -117,8 +119,8 @@ graph TD;
 | Data / RAG | PostgreSQL + pgvector (HNSW, cosine), SQLAlchemy 2. Embeddings: offline hash or Gemini |
 | API | FastAPI (REST + WhatsApp webhook, API-key auth) |
 | Jobs | Celery + Redis (daily run Sun–Thu, broken-promise checker) |
-| UI | Streamlit (KPIs, risk queue, approvals inbox, RTL Arabic conversations, simulator) |
-| Quality | pytest (66 tests, SQLite + Postgres matrix), ruff, eval suite, LangSmith experiments |
+| UI | Web app served by FastAPI at `/` (vanilla JS + CSS, no build step): animated KPIs and charts, risk queue, approvals inbox, WhatsApp-style RTL conversations, reply simulator, audit trail, dark mode, collapsible sidebar. Streamlit version kept in `app/dashboard/` |
+| Quality | pytest (67 tests, SQLite + Postgres matrix), ruff, eval suite, LangSmith experiments |
 | Deploy | Docker Compose (9 services), GitHub Actions CI, Render blueprint, free scheduled trigger |
 
 <a id="quick-start"></a>
@@ -131,18 +133,17 @@ pip install -r requirements-dev.txt
 cp .env.example .env                                   # works as-is in mock mode
 
 python -m app.db.seed --reset                          # 20 customers, 50 invoices, 20 contract PDFs
-streamlit run app/dashboard/streamlit_app.py           # http://localhost:8501
-uvicorn app.api.main:app --reload                      # http://localhost:8000/docs (optional)
+uvicorn app.api.main:app --reload                      # dashboard http://localhost:8000 · API docs /docs
 ```
 
-In the dashboard, click **Run collection cycle**, open **Approvals** to approve the pre-legal notices, then use **Simulate customer** to send replies such as `نطلب تقسيط المبلغ على 3 أشهر` and watch the plan get built and routed for approval.
+In the dashboard, click **Run collection cycle**, open **Approvals** to approve the pre-legal notices, then use **Simulate reply** to send replies such as `نطلب تقسيط المبلغ على 3 أشهر` and watch the plan get built and routed for approval.
 
 ### Full stack with Docker
 
 ```bash
 cp .env.example .env
 docker compose up --build
-# API  http://localhost:8000/docs   Dashboard http://localhost:8501
+# Dashboard http://localhost:8000   API docs http://localhost:8000/docs   (classic Streamlit: :8501)
 ```
 
 Compose runs Postgres + pgvector, Redis, the 3 MCP servers over HTTP, the API, the Celery worker, Celery beat and the dashboard. Add `--profile odoo` to also start a real Odoo Community 19 on port 8069.
@@ -211,7 +212,7 @@ Write endpoints need the `X-API-Key` header.
 ## ✅ Testing & evaluation
 
 ```bash
-pytest                                   # 66 tests: risk, guardrails, intents (EN/AR), RAG, graph, API, MCP, Odoo, live-mode safety
+pytest                                   # 67 tests: risk, guardrails, intents (EN/AR), RAG, graph, API, web UI, MCP, Odoo, live-mode safety
 TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/db pytest   # same suite on Postgres + pgvector
 python -m evals.run_evals                # intent accuracy, date/instalment extraction, draft guardrail pass-rate
 python -m evals.run_evals --langsmith    # upload dataset + experiment to LangSmith
@@ -250,7 +251,8 @@ app/
   services/      runs.py (cycle, replies, approvals), kpis.py, audit.py
   api/           main.py (FastAPI)
   worker/        celery_app.py, tasks.py
-  dashboard/     streamlit_app.py
+  web/           index.html, app.css, app.js (dashboard, served at /)
+  dashboard/     streamlit_app.py (classic Streamlit dashboard)
 evals/  tests/  scripts/  docs/  .github/workflows/
 ```
 
@@ -269,7 +271,7 @@ evals/  tests/  scripts/  docs/  .github/workflows/
 ## 🛣️ Roadmap
 
 - Alembic migrations (tables are created with `create_all` today)
-- Dashboard login (Streamlit auth / SSO) and multi-tenant organisations
+- Dashboard login (SSO) and multi-tenant organisations
 - Payment-link generation (BenefitPay / Tap) inside messages
 - WhatsApp template management + delivery/read receipts into KPIs
 - Larger labelled Arabic eval set and an LLM-as-judge tone evaluator
