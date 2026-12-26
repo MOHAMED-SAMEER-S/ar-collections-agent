@@ -1,0 +1,31 @@
+# Render blueprint (free web services). Database: use Supabase or Neon free Postgres (pgvector enabled)
+# and paste its URL into DATABASE_URL. The daily run is triggered by .github/workflows/daily-run.yml
+# (free) instead of a paid Render background worker.
+services:
+  - type: web
+    name: collections-api
+    runtime: docker
+    plan: free
+    dockerCommand: sh -c "python -m app.db.seed && uvicorn app.api.main:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /health
+    envVars:
+      - {key: ENVIRONMENT, value: prod}
+      - {key: DATABASE_URL, sync: false}
+      - {key: API_KEY, generateValue: true}
+      - {key: GROQ_API_KEY, sync: false}
+      - {key: GOOGLE_API_KEY, sync: false}
+      - {key: LANGSMITH_TRACING, value: "true"}
+      - {key: LANGSMITH_API_KEY, sync: false}
+      - {key: ZOHO_MODE, value: mock}
+      - {key: WHATSAPP_MODE, value: mock}
+      - {key: EMAIL_MODE, value: mock}
+
+  - type: web
+    name: collections-dashboard
+    runtime: docker
+    plan: free
+    dockerCommand: sh -c "streamlit run app/dashboard/streamlit_app.py --server.port $PORT --server.address 0.0.0.0"
+    envVars:
+      - {key: DATABASE_URL, sync: false}
+      - {key: GROQ_API_KEY, sync: false}
+      - {key: GOOGLE_API_KEY, sync: false}

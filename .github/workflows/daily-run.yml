@@ -1,0 +1,18 @@
+# Free scheduler for the hosted demo: calls the API's collection run every GCC work-day at 09:00 Bahrain (06:00 UTC).
+# Add repo secrets API_URL (e.g. https://collections-api.onrender.com) and API_KEY.
+name: Daily collection run
+
+on:
+  schedule:
+    - cron: "0 6 * * 0-4"
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger collection cycle
+        run: |
+          curl -fsS -X POST "${{ secrets.API_URL }}/runs/collection" \
+            -H "X-API-Key: ${{ secrets.API_KEY }}" -H "Content-Type: application/json" \
+            -d '{"limit": 50}' --max-time 600

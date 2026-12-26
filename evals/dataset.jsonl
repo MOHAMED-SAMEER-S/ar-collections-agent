@@ -1,0 +1,26 @@
+{"text": "Hi, we will pay next week. Sorry for the delay.", "intent": "will_pay", "date_offset": 7}
+{"text": "Payment will be done tomorrow inshallah", "intent": "will_pay", "date_offset": 1}
+{"text": "We'll settle by end of month", "intent": "will_pay", "date_offset": "eom"}
+{"text": "Will transfer in 10 days, waiting for client payment", "intent": "will_pay", "date_offset": 10}
+{"text": "سندفع الأسبوع القادم إن شاء الله", "intent": "will_pay", "date_offset": 7}
+{"text": "بكرة نحول المبلغ", "intent": "will_pay", "date_offset": 1}
+{"text": "سنحول المبلغ نهاية الشهر", "intent": "will_pay", "date_offset": "eom"}
+{"text": "Can we pay this in 3 monthly instalments?", "intent": "payment_plan", "installments": 3}
+{"text": "Cash flow is tight, is a payment plan possible? Maybe 2 months", "intent": "payment_plan", "installments": 2}
+{"text": "We can do partial payment now and the rest later, split in 4 parts", "intent": "payment_plan", "installments": 4}
+{"text": "نطلب تقسيط المبلغ على 3 أشهر", "intent": "payment_plan", "installments": 3}
+{"text": "ممكن ندفع على دفعات؟ شهرين", "intent": "payment_plan", "installments": 2}
+{"text": "We already paid yesterday, please check", "intent": "already_paid"}
+{"text": "Payment done, transferred on Monday. Ref NBB-88231", "intent": "already_paid"}
+{"text": "تم التحويل اليوم الصبح", "intent": "already_paid"}
+{"text": "دفعنا الفاتورة الأسبوع الماضي", "intent": "already_paid"}
+{"text": "This invoice is wrong, we were overcharged", "intent": "dispute"}
+{"text": "We never received the second delivery, why are you billing us?", "intent": "dispute"}
+{"text": "The items arrived damaged, we won't pay for them", "intent": "dispute"}
+{"text": "الفاتورة غير صحيحة، لم نستلم البضاعة", "intent": "dispute"}
+{"text": "يوجد خطأ في المبلغ", "intent": "dispute"}
+{"text": "We will pay once you correct the incorrect VAT amount", "intent": "dispute"}
+{"text": "Who is this?", "intent": "other"}
+{"text": "Please call me on my mobile", "intent": "other"}
+{"text": "Our accountant is on leave, I will forward to him", "intent": "other"}
+{"text": "من معي؟", "intent": "other"}

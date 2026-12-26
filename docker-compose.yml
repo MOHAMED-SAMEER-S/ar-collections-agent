@@ -1,0 +1,68 @@
+# Full production-like stack:  docker compose up --build
+#   API        http://localhost:8000/docs
+#   Dashboard  http://localhost:8501
+x-app: &app
+  build: .
+  env_file: [.env]
+  environment:
+    DATABASE_URL: postgresql+psycopg://collections:collections@postgres:5432/collections
+    REDIS_URL: redis://redis:6379/0
+    MCP_TRANSPORT: http
+    ZOHO_MCP_URL: http://mcp-zoho:8101/mcp
+    WHATSAPP_MCP_URL: http://mcp-whatsapp:8102/mcp
+    EMAIL_MCP_URL: http://mcp-email:8103/mcp
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_started}
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: collections
+      POSTGRES_PASSWORD: collections
+      POSTGRES_DB: collections
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U collections"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  mcp-zoho:
+    <<: *app
+    command: python -m app.mcp_servers.zoho_server --http --port 8101
+  mcp-whatsapp:
+    <<: *app
+    command: python -m app.mcp_servers.whatsapp_server --http --port 8102
+  mcp-email:
+    <<: *app
+    command: python -m app.mcp_servers.email_server --http --port 8103
+
+  api:
+    <<: *app
+    command: sh -c "python -m app.db.seed && uvicorn app.api.main:app --host 0.0.0.0 --port 8000"
+    ports: ["8000:8000"]
+
+  worker:
+    <<: *app
+    command: celery -A app.worker.celery_app worker -l info --concurrency 2
+    healthcheck: {disable: true}
+
+  beat:
+    <<: *app
+    command: celery -A app.worker.celery_app beat -l info
+    healthcheck: {disable: true}
+
+  dashboard:
+    <<: *app
+    command: streamlit run app/dashboard/streamlit_app.py --server.port 8501 --server.address 0.0.0.0
+    ports: ["8501:8501"]
+    healthcheck: {disable: true}
+
+volumes:
+  pgdata:

@@ -1,0 +1,20 @@
+[project]
+name = "ar-collections-agent"
+version = "1.0.0"
+description = "Multi-agent accounts-receivable collections system (LangGraph + MCP + RAG + human-in-the-loop)"
+requires-python = ">=3.11"
+readme = "README.md"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501", "B008", "SIM108", "SIM105", "UP042"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
