@@ -1,81 +1,68 @@
-# AI Collections Agent
+<p align="center">
+  <img src="docs/assets/banner.png" alt="AI Collections Agent" width="100%">
+</p>
 
-**A multi-agent accounts-receivable system that chases overdue invoices for GCC companies: in English and Arabic, over WhatsApp and email, with a human approval step for anything risky.**
+<p align="center">
+  <a href="https://github.com/MOHAMED-SAMEER-S/ar-collections-agent/actions/workflows/ci.yml"><img src="https://github.com/MOHAMED-SAMEER-S/ar-collections-agent/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-2D493B?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/LangGraph-multi--agent-FF7F50" alt="LangGraph">
+  <img src="https://img.shields.io/badge/MCP-3%20servers-2D493B" alt="MCP">
+  <img src="https://img.shields.io/badge/PostgreSQL-pgvector-2D493B?logo=postgresql&logoColor=white" alt="pgvector">
+  <img src="https://img.shields.io/badge/tests-56%20passing-FF7F50" alt="tests">
+  <img src="https://img.shields.io/badge/docker-compose-2D493B?logo=docker&logoColor=white" alt="Docker">
+  <img src="https://img.shields.io/badge/license-MIT-7A9A86" alt="MIT">
+</p>
 
-Built with LangGraph (supervisor + 4 agents), MCP servers for Zoho Books / WhatsApp / Email, RAG over customer contracts (pgvector), human-in-the-loop interrupts, guardrails, LangSmith tracing + evals, FastAPI, Celery, Streamlit, Docker and GitHub Actions.
+<p align="center">
+  <b>A multi-agent system that collects overdue invoices for GCC companies:</b><br>
+  WhatsApp &amp; email · English &amp; Arabic · contract-aware · a manager approves anything risky.
+</p>
 
-> Runs fully offline out of the box (mock integrations, rule-based fallbacks, no API keys). Add keys in `.env` to switch each integration to live.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#agents">Agents</a> ·
+  <a href="#go-live">Go live</a> ·
+  <a href="#tests">Tests</a>
+</p>
 
 ---
 
-## The problem
+## 🎬 Demo
 
-Finance teams in Bahrain and the wider GCC still chase late payers by hand. Someone exports overdue invoices, checks each contract for payment terms, writes WhatsApp messages one by one (half the customers prefer Arabic), keeps track of who promised to pay when, and escalates to a manager when it gets serious. It's slow and inconsistent, and cash gets stuck.
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="Dashboard demo: run collection cycle, approve a pre-legal notice, Arabic payment-plan reply" width="100%">
+</p>
 
-This system automates that work end to end. It keeps a human in charge of the decisions that matter: legal-tone notices, payment plans, disputes and high-value accounts.
+<sub>Run the daily cycle → risky cases stop for approval → a manager approves → an Arabic customer asks for instalments → the agent builds a 3-month plan and routes it for approval.</sub>
 
-## Screenshots
+## 💡 Why this exists
 
-| Overview & KPIs | Risk queue |
-|---|---|
-| ![overview](docs/screenshots/01_overview.png) | ![queue](docs/screenshots/02_queue.png) |
-| **Approvals inbox (human-in-the-loop)** | **Bilingual conversations (Arabic RTL)** |
-| ![approvals](docs/screenshots/03_approvals.png) | ![conversations](docs/screenshots/04_conversations.png) |
+Finance teams in Bahrain and the wider GCC still chase late payers by hand. Someone exports overdue invoices, checks each contract for terms, writes WhatsApp messages one by one (half the customers prefer Arabic), tracks who promised to pay when, and escalates when it gets serious. It's slow, inconsistent, and cash gets stuck.
 
-## Architecture
+This system automates that loop end to end and keeps a human in charge of the decisions that matter.
 
-```mermaid
-flowchart LR
-    subgraph Triggers
-        B[Celery beat<br/>daily 09:00 Sun-Thu]
-        W[WhatsApp webhook<br/>customer replies]
-        D[Streamlit dashboard]
-    end
+<table>
+<tr>
+<td width="33%" valign="top"><h3>🧭 Supervisor + 4 agents</h3>Risk scoring, contract RAG, bilingual outreach and guardrails, coordinated by a deterministic LangGraph supervisor.</td>
+<td width="33%" valign="top"><h3>🙋 Human-in-the-loop</h3>Pre-legal notices, high-value accounts, payment plans and disputes pause on <code>interrupt()</code> until a manager approves, edits or rejects.</td>
+<td width="33%" valign="top"><h3>🛡️ Guardrails</h3>Every amount must match the invoice data (Arabic digits too). No threats, no other customers' names, right language.</td>
+</tr>
+<tr>
+<td valign="top"><h3>🔌 MCP tools</h3>Zoho Books, WhatsApp Cloud API and SMTP as MCP servers, in-process or over streamable HTTP.</td>
+<td valign="top"><h3>📄 Contract RAG</h3>Customer-scoped pgvector search over contract PDFs. Payment terms come back with clause and page citations.</td>
+<td valign="top"><h3>🧪 Production basics</h3>56 tests on SQLite + Postgres, evals, LangSmith tracing, Celery jobs, Docker Compose, GitHub Actions CI.</td>
+</tr>
+</table>
 
-    subgraph API["FastAPI"]
-        R[/runs/collection/]
-        A[/approvals/]
-        H[/webhooks/whatsapp/]
-    end
+<a id="architecture"></a>
 
-    subgraph Graph["LangGraph (checkpointed)"]
-        S{{Supervisor<br/>routing + approval policy}}
-        RK[Risk Agent<br/>0-100 score, stage]
-        CT[Contract Agent<br/>RAG + citations]
-        OR[Outreach Agent<br/>draft / classify reply / plan]
-        GR[Guardrails<br/>amounts, tone, leakage, language]
-        HA[[Human approval<br/>interrupt]]
-        DP[Dispatch]
-    end
+## 🏗️ Architecture
 
-    subgraph MCP["MCP servers"]
-        Z[(zoho-books)]
-        WA[(whatsapp)]
-        EM[(email)]
-    end
+<p align="center"><img src="docs/assets/architecture.png" alt="Architecture" width="100%"></p>
 
-    PG[(Postgres + pgvector<br/>data, vectors, checkpoints)]
-    LLM[Groq → Gemini<br/>→ rule fallback]
-    LS[LangSmith]
-
-    B --> R --> S
-    W --> H --> S
-    D --> A --> HA
-    S --> RK --> S
-    S --> CT --> S
-    S --> OR --> S
-    S --> GR --> S
-    S --> HA --> S
-    S --> DP
-    RK --> Z
-    DP --> WA & EM & Z
-    CT --> PG
-    OR -.-> LLM
-    Graph -.traces.-> LS
-    Graph --> PG
-```
-
-The agent graph as compiled by LangGraph (`make graph`):
+<details>
+<summary><b>LangGraph state machine (as compiled)</b></summary>
 
 ```mermaid
 graph TD;
@@ -88,8 +75,19 @@ graph TD;
   supervisor -.-> dispatch;   dispatch --> __end__;
   supervisor -.-> __end__;
 ```
+</details>
 
-## What each agent does
+## 📸 Screenshots
+
+| Overview & KPIs | Risk queue |
+|---|---|
+| ![overview](docs/screenshots/01_overview.png) | ![queue](docs/screenshots/02_queue.png) |
+| **Approvals inbox (human-in-the-loop)** | **Bilingual conversations (Arabic RTL)** |
+| ![approvals](docs/screenshots/03_approvals.png) | ![conversations](docs/screenshots/04_conversations.png) |
+
+<a id="agents"></a>
+
+## 🤖 What each agent does
 
 | Agent | Responsibility | Tools |
 |---|---|---|
@@ -103,7 +101,7 @@ graph TD;
 
 **Needs a human when:** stage-4 pre-legal notice · outstanding > 5,000 BHD · payment plan > 2,000 BHD or > 3 instalments · customer disputes · legal wording in a lower-stage draft · LLM draft failed guardrails. All thresholds can be changed in `.env`.
 
-## Tech stack (all free tiers)
+## 🧰 Tech stack (all free tiers)
 
 | Layer | Choice |
 |---|---|
@@ -117,7 +115,9 @@ graph TD;
 | Quality | pytest (56 tests, SQLite + Postgres matrix), ruff, eval suite, LangSmith experiments |
 | Deploy | Docker Compose (9 services), GitHub Actions CI, Render blueprint, free scheduled trigger |
 
-## Quick start (local, ~5 minutes)
+<a id="quick-start"></a>
+
+## 🚀 Quick start (local, 5 minutes)
 
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
@@ -141,7 +141,9 @@ docker compose up --build
 
 Compose runs Postgres + pgvector, Redis, the 3 MCP servers over HTTP, the API, the Celery worker, Celery beat and the dashboard.
 
-## Going live: adding your keys
+<a id="go-live"></a>
+
+## 🔑 Going live: adding your keys
 
 Put keys only in `.env`. It is git-ignored, so never commit it. Switch each integration independently.
 
@@ -164,7 +166,10 @@ Put keys only in `.env`. It is git-ignored, so never commit it. Switch each inte
 3. Set `DATABASE_URL` and your keys in the Render dashboard.
 4. In GitHub repo secrets set `API_URL` and `API_KEY`. `.github/workflows/daily-run.yml` triggers the daily run for free, so no paid background worker is needed.
 
-## API
+## 🌐 API
+
+<details>
+<summary><b>Endpoints</b></summary>
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -181,7 +186,11 @@ Put keys only in `.env`. It is git-ignored, so never commit it. Switch each inte
 
 Write endpoints need the `X-API-Key` header.
 
-## Testing & evaluation
+</details>
+
+<a id="tests"></a>
+
+## ✅ Testing & evaluation
 
 ```bash
 pytest                                   # 56 tests: risk, guardrails, intents (EN/AR), RAG, graph, API, MCP
@@ -196,7 +205,7 @@ CI (`.github/workflows/ci.yml`) runs ruff, the full suite on **SQLite and Postgr
 
 > The eval set (`evals/dataset.jsonl`) is a 26-example seed set (EN + AR). The rule baseline scores 100 % on it. Add real customer replies to make the numbers meaningful, then compare rules vs. LLM in LangSmith.
 
-## Demo results (seeded data)
+## 📈 Demo results (seeded data)
 
 One collection cycle on the demo portfolio (20 customers, 33 overdue invoices, BHD 59k overdue):
 
@@ -207,7 +216,10 @@ One collection cycle on the demo portfolio (20 customers, 33 overdue invoices, B
 
 *These are simulated numbers that show the mechanics. Run it on real Zoho data to measure actual DSO impact.*
 
-## Project structure
+## 🗂️ Project structure
+
+<details>
+<summary><b>Folder layout</b></summary>
 
 ```
 app/
@@ -224,7 +236,9 @@ app/
 evals/  tests/  scripts/  docs/  .github/workflows/
 ```
 
-## Design decisions
+</details>
+
+## 🧠 Design decisions
 
 - **Deterministic supervisor, LLM inside agents.** Language work (drafting, classifying, extracting) benefits from an LLM. Deciding whether a 6,000 BHD pre-legal notice needs a human should be auditable code, not a prompt.
 - **Graceful degradation.** Every LLM call has a deterministic fallback, so the system (and CI) runs with zero keys, and a Groq outage falls back to Gemini, then to templates.
@@ -233,7 +247,7 @@ evals/  tests/  scripts/  docs/  .github/workflows/
 - **Customer-scoped retrieval.** Every vector query filters by `customer_id`, and a guardrail also blocks other customers' names, which gives two independent layers against data leakage.
 - **One store for agents.** The Zoho MCP server syncs Zoho into the local mirror, so agents read one consistent source and every write is audited.
 
-## Roadmap
+## 🛣️ Roadmap
 
 - Alembic migrations (tables are created with `create_all` today)
 - Dashboard login (Streamlit auth / SSO) and multi-tenant organisations
@@ -241,6 +255,8 @@ evals/  tests/  scripts/  docs/  .github/workflows/
 - WhatsApp template management + delivery/read receipts into KPIs
 - Larger labelled Arabic eval set and an LLM-as-judge tone evaluator
 
-## License
+## 📄 License
 
-MIT. Demo data and contracts are fictional.
+MIT, see [LICENSE](LICENSE). Demo data and contracts are fictional.
+
+<p align="center"><sub>Built by <a href="https://github.com/MOHAMED-SAMEER-S">Mohamed Sameer S</a> · Bahrain</sub></p>

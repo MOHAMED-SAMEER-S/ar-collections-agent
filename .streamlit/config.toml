@@ -1,5 +1,21 @@
 [browser]
 gatherUsageStats = false
 
+# Brand palette: Forest Green #2D493B · Cream #F3EADB · Coral #FF7F50
 [theme]
-primaryColor = "#2563eb"
+base = "light"
+primaryColor = "#2D493B"
+backgroundColor = "#F3EADB"
+secondaryBackgroundColor = "#EAE0CC"
+textColor = "#1F3329"
+linkColor = "#C4532B"
+borderColor = "#D8CBB2"
+baseRadius = "0.6rem"
+chartCategoricalColors = ["#2D493B", "#FF7F50", "#7A9A86", "#E0B07A", "#4F6F5F"]
+
+[theme.sidebar]
+primaryColor = "#FF7F50"
+backgroundColor = "#2D493B"
+secondaryBackgroundColor = "#3A5C4B"
+textColor = "#F3EADB"
+borderColor = "#4A6B5A"

@@ -37,12 +37,20 @@ settings = get_settings()
 
 st.markdown("""
 <style>
+/* Brand palette: Forest Green #2D493B · Cream #F3EADB · Coral #FF7F50 */
+:root {--forest:#2D493B; --cream:#F3EADB; --coral:#FF7F50; --ink:#1F3329;}
 .rtl {direction: rtl; text-align: right; font-family: 'Noto Naskh Arabic', Tahoma, sans-serif;}
-.msg {border-radius: 10px; padding: 10px 14px; margin: 6px 0; white-space: pre-wrap; font-size: 0.92rem;}
-.out {background: rgba(37, 99, 235, .08); border-left: 3px solid #2563eb;}
-.in {background: rgba(22, 163, 74, .08); border-left: 3px solid #16a34a;}
-.reason {display:inline-block; background: rgba(234,88,12,.12); color:#c2410c; border-radius: 6px;
-         padding: 2px 8px; margin: 2px 4px 2px 0; font-size: .8rem;}
+.msg {border-radius: 12px; padding: 10px 14px; margin: 6px 0; white-space: pre-wrap; font-size: 0.92rem; color: var(--ink);}
+.out {background: rgba(45, 73, 59, .09); border-left: 4px solid var(--forest);}
+.in {background: rgba(255, 127, 80, .13); border-left: 4px solid var(--coral);}
+.reason {display:inline-block; background: rgba(255,127,80,.16); color:#A8401C; border:1px solid rgba(255,127,80,.45);
+         border-radius: 999px; padding: 2px 10px; margin: 2px 4px 2px 0; font-size: .8rem; font-weight: 600;}
+[data-testid="stMetric"] {background: #FBF6EE; border: 1px solid #E2D6C1; border-radius: 12px; padding: 12px 14px;}
+[data-testid="stMetricValue"] {color: var(--forest); font-weight: 700;}
+[data-testid="stSidebar"] button[kind="primary"] p {color: var(--ink); font-weight: 700;}
+[data-testid="stSidebar"] code {background: rgba(243,234,219,.14); color: var(--cream);}
+.stTabs [aria-selected="true"] p {color: var(--forest); font-weight: 700;}
+h1, h2, h3 {color: var(--forest);}
 </style>""", unsafe_allow_html=True)
 
 
