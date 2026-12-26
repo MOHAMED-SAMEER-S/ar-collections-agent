@@ -6,7 +6,7 @@ langchain-core==1.9.6
 langchain-groq==1.2.1
 langchain-google-genai==4.6.1
 langsmith==0.18.3
-mcp==2.3.0
+mcp==2.3.0 
 
 # API, worker, dashboard
 fastapi==0.168.5
